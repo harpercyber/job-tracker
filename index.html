@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job Search Tracker</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<style>
+/* VOICE: calm, exact, a working tool you open mid-search.
+   IDEA: a precision instrument: the pipeline is a scale, each role gets a graded readout.
+   PICTURE: the stage scale across the top, then the graded application list itself.
+   COLOUR and TYPE: aluminium, black ink, orange pointer; system UI type, no web fonts (nothing loads from third parties).
+   LAYOUT: modest title, stage scale full width, ruled list below; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f7f8,#1d1f22);--ink:light-dark(#0b0c0e,#eceef0);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#cfd2d6,#2e3136);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);
+--gA:light-dark(#127a46,#3ccf86);--gB:light-dark(#4a7a12,#9bd14a);--gC:light-dark(#8a6a00,#e6c04a);--gD:light-dark(#a84a00,#ff9a4a);--gF:light-dark(#b0182a,#ff6b7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:22px;font-weight:500;margin:0 0 6px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+.sub{color:var(--mute);margin:6px 0 0}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.warn{color:var(--gF);border-color:currentColor;background:none}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.stage:focus-visible,.row:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+nav{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap}
+nav a{padding:10px 14px;border-radius:999px;color:var(--mute);text-decoration:none;font-weight:500}
+nav a.on{background:var(--ink);color:var(--bg)}
+/* stage scale */
+.scale{margin-top:20px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:2px solid var(--ink);position:relative}
+.stage{background:none;border:0;border-right:1px solid var(--line);text-align:left;padding:12px 10px 10px;cursor:pointer;position:relative;min-height:92px}
+.stage:last-child{border-right:0}
+.stage::before{content:"";position:absolute;top:-2px;left:0;width:1px;height:12px;background:var(--ink)}
+.stage .n{display:block;font-size:clamp(26px,3.4vw,40px);font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.stage .l{display:block;font-size:13px;color:var(--mute);margin-top:6px}
+.stage.on{background:var(--card)}
+.stage.on::after{content:"";position:absolute;top:-9px;left:10px;border:7px solid transparent;border-top-color:var(--acc);border-bottom:0}
+.stage.on .n{color:var(--acc2)}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px;color:var(--mute);font-size:14px}
+.kpis b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+/* toolbar + list */
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 12px}
+.tools input,.tools select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
+.tools input{flex:1 1 220px}
+.list{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) 170px 120px;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:var(--card)}
+.grade{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;border:2px solid currentColor;line-height:1;text-align:center}
+.grade b{font-size:24px;font-weight:600}.grade small{display:block;font-size:11px;margin-top:2px;font-variant-numeric:tabular-nums}
+.gA{color:var(--gA)}.gB{color:var(--gB)}.gC{color:var(--gC)}.gD{color:var(--gD)}.gF{color:var(--gF)}.gN{color:var(--mute);border-style:dashed}
+.co{font-weight:600}.ro{color:var(--mute);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.chip.bad{color:var(--gF);border-color:currentColor}
+.row select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;width:100%;font-size:16px}
+.when{font-size:14px;color:var(--mute);text-align:right;white-space:nowrap}
+.empty{padding:48px 8px;text-align:center;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.banner{background:var(--acc);color:#fff;padding:10px 14px;border-radius:10px;margin-top:14px;font-size:14px}
+/* dialog */
+dialog{border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--ink);width:min(760px,96vw);max-height:92vh}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+form.f{padding:22px;display:grid;gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.f input,.f select,.f textarea,.goals input,.goals textarea,.goals select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px;color:var(--ink);width:100%}
+textarea{min-height:88px;resize:vertical}
+.rate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.rate .nm{font-weight:500}.rate .ds{font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:4px}
+.seg button{width:40px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-variant-numeric:tabular-nums}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.live{display:flex;gap:14px;align-items:center;padding:12px;border-radius:12px;background:var(--card)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+.acts div{display:flex;gap:10px;flex-wrap:wrap}
+.hist{font-size:13px;color:var(--mute)}
+.cb{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:36px}
+.cb input{width:20px;height:20px;min-height:0}
+/* goals */
+.goals{display:grid;gap:18px;max-width:900px}
+.crit{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) 92px 44px;gap:8px;align-items:center;margin-bottom:8px}
+.crit .x,.db .x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.db{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+.imp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.imp .seg button{width:auto;padding:0 10px;font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}.opts button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media(max-width:600px){.imp{grid-template-columns:minmax(0,1fr)}}
+.ai{display:grid;gap:10px;padding:14px;border-radius:12px;border:1px dashed var(--line)}
+.ai textarea{min-height:110px}
+.aiRow{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.55;cursor:wait}
+.aiOut{font-size:15px;background:var(--card);border-radius:10px;padding:12px}
+.why{font-size:13px;color:var(--ink);opacity:.8;margin-top:2px}
+.why::before{content:"AI: ";color:var(--acc2);font-weight:600}
+.scaleKey{display:flex;flex-wrap:wrap;gap:8px;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:700px){.scale{grid-template-columns:repeat(4,minmax(0,1fr))}.stage:nth-child(4){border-right:0}.row{grid-template-columns:56px minmax(0,1fr);}.row .st,.row .when{grid-column:2}.when{text-align:left}.grid2{grid-template-columns:minmax(0,1fr)}.crit{grid-template-columns:minmax(0,1fr) 92px 44px}.crit .cd{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:no-preference){.stage.on::after{transition:left .2s}}
+</style></head><body>
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Job search tracker</h1><p class="sub" id="sub">Log every application, move it through the pipeline, and grade each role against your goals.</p></div>
+    <button class="btn pri" id="addBtn" type="button">+ Add application</button>
+  </div>
+  <nav><a href="#applications" id="tabA">Applications</a><a href="#goals" id="tabG">Goals &amp; grading</a></nav>
+  <div id="banner" class="banner" hidden></div>
+  <div id="demoBar" class="live" style="margin-top:14px;flex-wrap:wrap" hidden><div style="flex:1 1 260px"><b>You're looking at sample data.</b> Try changing a status, opening a role, or grading a posting with AI. When you're ready, clear it and add your own.</div><button class="btn" type="button" id="demoClear">Clear sample data</button></div>
+
+  <div id="setupCard" class="live" style="margin-top:18px;flex-wrap:wrap" hidden><div style="flex:1 1 280px"><b>Set up your goals.</b> Answer a few quick questions and the app builds your grading criteria and weights. The starting criteria fit someone early in their career who wants breadth, good pay, free time and a path to owning a business.</div><button class="btn pri" type="button" id="setupGo">Start questions</button><button class="btn" type="button" id="setupLater">Not now</button></div>
+  <section id="viewA">
+    <div class="scale" id="scale"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search company, role, notes" aria-label="Search">
+      <select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="grade">Best grade first</option><option value="updated">Recently updated</option><option value="company">Company A–Z</option></select>
+    </div>
+    <div class="list" id="list"></div>
+    <p class="note" id="saveNote">Your data is saved to this page and is visible only to you. Grades are a weighted average of your 1–5 ratings, and any dealbreaker drops a role to F.</p>
+  </section>
+
+  <section id="viewG" hidden>
+    <div class="goals" style="margin-top:24px">
+      <div class="acts" style="align-items:end"><div style="display:block"><h2>Your goals</h2><p class="sub">These guide how you rate each role. Change them anytime; every grade updates.</p></div><button class="btn pri" type="button" id="wizGo">Answer the goal questions</button></div>
+      <label>What you're aiming for<textarea id="gSummary" placeholder="e.g. A senior product role at a mission-driven company where I can lead a team within 2 years"></textarea></label>
+      <div class="grid2">
+        <label>Target titles<input id="gTitles" placeholder="e.g. Business analyst, Solutions engineer"></label>
+        <label>Target base salary<input id="gSalary" inputmode="numeric" placeholder="e.g. 120000"></label>
+        <label>Preferred work mode<select id="gMode"><option value="">No preference</option><option>Remote</option><option>Hybrid</option><option>Onsite</option></select></label>
+        <label>Preferred locations<input id="gLoc" placeholder="e.g. Austin, Remote US"></label>
+      </div>
+      <div><h2>Grading criteria</h2><p class="sub">Each role gets a 1–5 rating per criterion. Weight (1–5) sets how much each one counts.</p></div>
+      <div id="crits"></div>
+      <div><button class="btn" type="button" id="addCrit">+ Add criterion</button></div>
+      <div><h2>Dealbreakers</h2><p class="sub">Tick these on a role and it grades F, whatever the ratings.</p></div>
+      <div id="dbs"></div>
+      <div><button class="btn" type="button" id="addDb">+ Add dealbreaker</button></div>
+      <div id="aiSet"><h2>AI grading</h2><div id="aiSetBody"></div></div>
+      <div class="scaleKey"><span class="chip gA">A 85+</span><span class="chip gB">B 70–84</span><span class="chip gC">C 55–69</span><span class="chip gD">D 40–54</span><span class="chip gF">F under 40</span></div>
+      <div class="acts"><div><button class="btn pri" type="button" id="saveGoals">Save goals</button><span id="gMsg" class="sub" style="align-self:center"></span></div><div><button class="btn" type="button" id="exportBtn">Back up data</button><label class="btn" style="display:inline-flex;align-items:center;color:var(--ink);font-size:16px">Restore backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div></div>
+      <div id="impConfirm" class="live" hidden><span id="impMsg" style="flex:1"></span><button class="btn" type="button" id="impNo">Cancel</button><button class="btn warn" type="button" id="impYes">Replace</button></div>
+    </div>
+  </section>
+</div></div>
+
+<dialog id="dlg"><form class="f" id="form" method="dialog">
+  <h2 id="fTitle">Add application</h2>
+  <div class="ai"><label>Job posting <span>(paste it here and AI fills in the details and grades it)</span><textarea name="posting" id="fPosting" placeholder="Paste the full job description"></textarea></label>
+    <div class="aiRow"><button class="btn acc" type="button" id="aiBtn">Grade with AI</button><span id="aiMsg" class="sub" style="margin:0;font-size:14px"></span></div>
+    <div id="aiOut" class="aiOut" hidden></div></div>
+  <div class="grid2">
+    <label>Company *<input name="company" required></label>
+    <label>Role *<input name="role" required></label>
+    <label>Status<select name="status" id="fStatus"></select></label>
+    <label>Date applied<input name="applied" type="date"></label>
+    <label>Location<input name="location"></label>
+    <label>Work mode<select name="mode"><option value="">—</option><option>Remote</option><option>Hybrid</option><option>Onsite</option></select></label>
+    <label>Salary (low)<input name="salLo" inputmode="numeric"></label>
+    <label>Salary (high)<input name="salHi" inputmode="numeric"></label>
+    <label>Job posting link<input name="url" type="url" placeholder="https://"></label>
+    <label>Contact / recruiter<input name="contact"></label>
+  </div>
+  <label>Next step or follow-up date<input name="next" placeholder="e.g. Follow up Dec 12, panel interview Thu"></label>
+  <label>Notes<textarea name="notes"></textarea></label>
+  <div><h2 style="font-size:18px">Grade against your goals</h2><p class="sub" style="font-size:14px">Rate how well this role meets each criterion. Leave one blank if you don't know yet.</p></div>
+  <div id="fRates"></div>
+  <div id="fDbs"></div>
+  <div class="live" id="fLive"></div>
+  <div class="hist" id="fHist"></div>
+  <div class="acts"><button class="btn warn" type="button" id="delBtn">Delete</button><div><button class="btn" type="button" id="cancelBtn">Cancel</button><button class="btn pri" type="submit" id="saveBtn">Save</button></div></div>
+  <div id="confirmDel" class="live" hidden><span style="flex:1">Delete this application for good?</span><button class="btn" type="button" id="noDel">Keep</button><button class="btn warn" type="button" id="yesDel">Delete</button></div>
+</form></dialog>
+
+<dialog id="wiz"><form class="f" id="wform" method="dialog">
+  <div class="sub" id="wStep" style="margin:0"></div>
+  <div id="wBody"></div>
+  <div class="acts"><button class="btn" type="button" id="wBack">Back</button><div><button class="btn" type="button" id="wCancel">Cancel</button><button class="btn pri" type="submit" id="wNext">Next</button></div></div>
+</form></dialog>
+
+<script src="app.js"></script>
+</body></html>
